@@ -1,6 +1,6 @@
 # MeshSimplifier
 
-MeshSimplifier is a fast triangle mesh simplifier for building game LODs. It is a C99 library with no dependencies beyond the platform's threads, plus a command-line tool, a Python binding and a pure-Python reference implementation.
+MeshSimplifier is a fast triangle mesh simplifier for building game LODs. It is a C99 library with no dependencies beyond the platform's threads, plus a command-line tool that reads and writes glTF/GLB and OBJ, a Python binding and a pure-Python reference implementation.
 
 It works on render meshes, the way an engine stores them: positions, UVs and normals, and an index buffer. It treats UV and normal seams as first-class, so textures don't smear as the mesh gets coarser.
 
@@ -14,6 +14,7 @@ It works on render meshes, the way an engine stores them: positions, UVs and nor
 - **Fast:** a batched collapse strategy, and multithreaded hierarchical patches for large meshes.
 - **Nested LOD chains** from one context, and **vertex locking** (`ms_create_ex`).
 - **Error limit:** stop at a maximum error, given as a fraction of the bounding-box diagonal.
+- **glTF / GLB in and out:** every triangle primitive in the scene is simplified. Nodes, materials, textures, skins, animations, morph targets, extra UV sets, vertex colours and GPU instancing are kept, and the original geometry is dropped, so LOD files are smaller than the source.
 
 ## Results
 
@@ -61,15 +62,24 @@ CMake works there too.
 
 ## Usage
 
-### Command line (OBJ in, OBJ out)
+### Command line (glTF/GLB or OBJ)
 
 ```
-meshsimplify model.obj lod --ratios 0.5,0.25,0.1               # writes lod_50.obj, lod_25.obj, lod_10.obj
+meshsimplify model.glb lod --ratios 0.5,0.25,0.1               # writes lod_50.glb, lod_25.glb, lod_10.glb
+meshsimplify scene.gltf lod --gltf                             # .gltf + .bin output instead of .glb
 meshsimplify model.obj lod --mode soft_opt --threads 0         # best quality, all CPU cores
-meshsimplify model.obj lod --max-error 0.01                    # stop at 1% of the bounding-box diagonal
+meshsimplify model.glb lod --max-error 0.01                    # stop at 1% of the bounding-box diagonal
 ```
 
 Modes: `soft` (default), `soft_opt`, `endpoint` (protect seams), `protect_opt`, `ignore`.
+
+glTF notes:
+
+- **Per primitive:** each triangle primitive is simplified separately, to the given ratio.
+- **Skinned and morphing primitives:** these always use endpoint placement, so joint weights and morph deltas are never blended.
+- **Unsupported:** Draco- and meshopt-compressed files are rejected. Decompress them first, for example with `gltf-transform copy`.
+- **Copied unchanged:** points, lines, strips and fans.
+- **Tested:** outputs pass the Khronos glTF Validator with no new issues across 20 sample models, including skinned, animated, morph-target, sparse and instanced files.
 
 ### C API
 
@@ -135,9 +145,12 @@ ref = Simplifier(V, F, attrs)                               # pure-Python refere
 ```
 include/meshsimplifier.h     public C API
 src/meshsimplifier.c         the library
-tools/meshsimplify.c         OBJ command-line tool
+tools/meshsimplify.c         command-line tool (glTF/GLB and OBJ)
+tools/gltf_lod.c             glTF/GLB reading, per-primitive simplification and writing
 tools/ms_bench.c             timing driver
 tests/test_meshsimplifier.c  unit, property, fuzz and parallel tests
+tests/test_gltf.c            glTF round trip on tests/data/skinned_capsule.gltf (a self-made skinned, animated mesh)
+third_party/cgltf/           cgltf (MIT, Johannes Kuhlmann) for glTF parsing and writing
 python/meshsimplifier/       Python reference, ctypes binding and glTF CLI
 benchmark/                   comparison harness (fetch_assets.py downloads the test models)
 docs/images/                 comparison renders
@@ -153,3 +166,7 @@ python benchmark/speed.py
 ```
 
 The test models are Khronos glTF sample assets, under their own licences. They are downloaded rather than included here.
+
+## Licence
+
+MeshSimplifier is MIT licensed (see `LICENSE`). The bundled [cgltf](https://github.com/jkuhlmann/cgltf) is also MIT; see `third_party/cgltf/LICENSE`.

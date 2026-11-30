@@ -1,14 +1,18 @@
-/* meshsimplify — build an LOD chain from a Wavefront OBJ.
+/* meshsimplify — build an LOD chain from a glTF/GLB or Wavefront OBJ file.
  *
- *   meshsimplify in.obj out_prefix [--ratios 0.5,0.25,0.1] [--mode soft|soft_opt|endpoint|protect_opt|ignore]
- *                [--max-error 0.01] [--line-weight 0.001] [--prob] [--threads N]
+ *   meshsimplify in.glb|in.gltf|in.obj out_prefix [--ratios 0.5,0.25,0.1]
+ *                [--mode soft|soft_opt|endpoint|protect_opt|ignore] [--max-error 0.01]
+ *                [--line-weight 0.001] [--prob] [--greedy] [--threads N] [--gltf]
  *
- * Writes out_prefix_<pct>.obj per ratio, keeping v/vt/vn. Polygons are fan-triangulated; materials
- * and groups are dropped (simplify each material's mesh separately if you need them kept). */
+ * glTF/GLB: writes out_prefix_<pct>.glb per ratio (or .gltf + .bin with --gltf). Every triangle
+ * primitive is simplified; scene, materials, textures, skins, animations and morph targets are kept.
+ * OBJ: writes out_prefix_<pct>.obj per ratio, keeping v/vt/vn. Polygons are fan-triangulated;
+ * materials and groups are dropped. */
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
 #endif
 #include "meshsimplifier.h"
+#include "gltf_lod.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,15 +43,16 @@ static long long fix(long long i, size_t n) { return i < 0 ? (long long)n + i : 
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        fprintf(stderr, "usage: %s in.obj out_prefix [--ratios 0.5,0.25,0.1] [--mode soft|soft_opt|endpoint|protect_opt|ignore]\n"
+        fprintf(stderr, "usage: %s in.glb|in.gltf|in.obj out_prefix [--ratios 0.5,0.25,0.1] [--mode soft|soft_opt|endpoint|protect_opt|ignore]\n"
                         "       [--max-error 0.01] [--line-weight 0.001] [--prob] [--greedy] [--threads N]\n"
-                        "  --threads N  N > 1 uses the multithreaded patch path (0 = all CPUs) for each LOD from the source\n", argv[0]);
+                        "  --threads N  N > 1 uses the multithreaded patch path (0 = all CPUs) for each LOD from the source\n"
+                        "  --gltf       glTF input: write .gltf + .bin instead of .glb\n", argv[0]);
         return 2;
     }
     const char* ratios = "0.5,0.25,0.1";
     ms_options o; ms_default_options(&o);
     double max_error = -1;
-    int threads = 1;
+    int threads = 1, write_gltf = 0;
     for (int i = 3; i < argc; ++i) {
         if (!strcmp(argv[i], "--ratios") && i + 1 < argc) ratios = argv[++i];
         else if (!strcmp(argv[i], "--max-error") && i + 1 < argc) max_error = atof(argv[++i]);
@@ -55,6 +60,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--prob")) o.quadric = MS_QUADRIC_PROB;
         else if (!strcmp(argv[i], "--greedy")) o.strategy = MS_STRATEGY_GREEDY;
         else if (!strcmp(argv[i], "--threads") && i + 1 < argc) threads = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--gltf")) write_gltf = 1;
         else if (!strcmp(argv[i], "--mode") && i + 1 < argc) {
             const char* m = argv[++i];
             if (!strcmp(m, "soft")) { o.seams = MS_SEAMS_SOFT; o.placement = MS_PLACE_ENDPOINT; }
@@ -66,6 +72,13 @@ int main(int argc, char** argv) {
         } else { fprintf(stderr, "unknown option %s\n", argv[i]); return 2; }
     }
 
+    if (ms_gltf_is_gltf_path(argv[1])) {
+        double rs[64]; int nr = 0;
+        const char* q = ratios;
+        while (*q && nr < 64) { rs[nr++] = strtod(q, (char**)&q); if (*q == ',') q++; else break; }
+        printf("%s:\n", argv[1]);
+        return ms_gltf_lods(argv[1], argv[2], rs, nr, &o, threads, max_error, write_gltf, 1) ? 1 : 0;
+    }
     FILE* f = fopen(argv[1], "r");
     if (!f) { perror(argv[1]); return 1; }
     fvec P = {0}, T = {0}, N = {0};
