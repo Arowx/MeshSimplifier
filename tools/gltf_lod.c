@@ -9,7 +9,10 @@
  * Not supported: Draco (KHR_draco_mesh_compression) and meshopt (EXT_meshopt_compression)
  * compressed files - decompress them first (e.g. with gltf-transform). Non-triangle primitives
  * (points, lines, strips, fans) are copied unchanged. */
-#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE   /* full macOS API: _POSIX_C_SOURCE alone hides _SC_NPROCESSORS_ONLN */
+#endif
+#if !defined(_WIN32) && !defined(__APPLE__) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
 #endif
 #define CGLTF_IMPLEMENTATION

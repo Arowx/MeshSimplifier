@@ -1,4 +1,7 @@
-#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE   /* full macOS API: _POSIX_C_SOURCE alone hides _SC_NPROCESSORS_ONLN */
+#endif
+#if !defined(_WIN32) && !defined(__APPLE__) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
 #endif
 /* MeshSimplifier — C99 implementation. See include/meshsimplifier.h.
@@ -1204,7 +1207,11 @@ static int ms_cpu_count(void) {
 #if defined(_WIN32)
     SYSTEM_INFO si; GetSystemInfo(&si); return (int)si.dwNumberOfProcessors;
 #else
+#if defined(_SC_NPROCESSORS_ONLN)
     long n = sysconf(_SC_NPROCESSORS_ONLN); return n > 0 ? (int)n : 1;
+#else
+    return 1;
+#endif
 #endif
 }
 

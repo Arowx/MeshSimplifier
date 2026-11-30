@@ -8,7 +8,10 @@
  * primitive is simplified; scene, materials, textures, skins, animations and morph targets are kept.
  * OBJ: writes out_prefix_<pct>.obj per ratio, keeping v/vt/vn. Polygons are fan-triangulated;
  * materials and groups are dropped. */
-#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE   /* full macOS API: _POSIX_C_SOURCE alone hides _SC_NPROCESSORS_ONLN */
+#endif
+#if !defined(_WIN32) && !defined(__APPLE__) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
 #endif
 #include "meshsimplifier.h"

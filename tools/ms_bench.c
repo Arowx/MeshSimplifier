@@ -1,6 +1,9 @@
 /* Standalone timing driver: ms_bench mesh.bin ratio seams placement [reps] [strategy 0=greedy 1=batched] [batch_frac] [threads, 1 = single path, 0 = all CPUs]
  * mesh.bin = u32 nv, u32 ni, u32 na, f32 pos[nv*3], f32 attr[nv*na], u32 idx[ni] */
-#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE   /* full macOS API: _POSIX_C_SOURCE alone hides _SC_NPROCESSORS_ONLN */
+#endif
+#if !defined(_WIN32) && !defined(__APPLE__) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
 #endif
 #include "meshsimplifier.h"
