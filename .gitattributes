@@ -1,0 +1,8 @@
+* text=auto
+*.c text
+*.h text
+*.py text
+*.md text
+*.json text
+*.png binary
+*.glb binary

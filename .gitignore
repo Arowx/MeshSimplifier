@@ -1,0 +1,33 @@
+# build output
+build/
+out/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
+*.pdb
+*.exp
+*.ilk
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# benchmark data (downloaded by benchmark/fetch_assets.py) and generated output
+benchmark/assets/
+benchmark/*.bin
+benchmark/log_*.txt
+lod_*.obj
+lod_*.glb

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meshsimplifier"
+version = "0.2.0"
+description = "Game-oriented triangle mesh simplification (Python reference + ctypes binding to the C library)"
+requires-python = ">=3.9"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+cli = ["trimesh"]
+
+[tool.setuptools]
+packages = ["meshsimplifier"]

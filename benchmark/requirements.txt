@@ -1,0 +1,8 @@
+numpy
+scipy
+trimesh
+numba
+pillow
+pymeshlab
+meshoptimizer
+fast-simplification

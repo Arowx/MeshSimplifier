@@ -1,0 +1,66 @@
+cmake_minimum_required(VERSION 3.15)
+project(MeshSimplifier VERSION 0.2.0 LANGUAGES C)
+
+option(MESHSIMPLIFIER_SHARED "Build meshsimplifier as a shared library (DLL / .so) as well as static" ON)
+option(MESHSIMPLIFIER_TOOLS  "Build the meshsimplify CLI and ms_bench" ON)
+option(MESHSIMPLIFIER_TESTS  "Build the test suite (ctest)" ON)
+
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+find_package(Threads REQUIRED)
+find_library(MATH_LIB m)
+
+if(MSVC)
+  add_compile_options(/W3)
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+else()
+  add_compile_options(-Wall -Wextra)
+endif()
+
+# static library
+add_library(meshsimplifier STATIC src/meshsimplifier.c)
+target_include_directories(meshsimplifier PUBLIC include)
+target_link_libraries(meshsimplifier PUBLIC Threads::Threads)
+if(MATH_LIB)
+  target_link_libraries(meshsimplifier PUBLIC ${MATH_LIB})
+endif()
+
+# shared library: meshsimplifier.dll on Windows (e.g. a Unity native plugin), libmeshsimplifier.so elsewhere
+if(MESHSIMPLIFIER_SHARED)
+  add_library(meshsimplifier_shared SHARED src/meshsimplifier.c)
+  set_target_properties(meshsimplifier_shared PROPERTIES OUTPUT_NAME meshsimplifier)
+  if(WIN32)
+    # avoid clashing with the static meshsimplifier.lib
+    set_target_properties(meshsimplifier_shared PROPERTIES ARCHIVE_OUTPUT_NAME meshsimplifier_dll)
+  endif()
+  target_include_directories(meshsimplifier_shared PUBLIC include)
+  target_compile_definitions(meshsimplifier_shared PRIVATE MS_BUILD_DLL)
+  target_link_libraries(meshsimplifier_shared PRIVATE Threads::Threads)
+  if(MATH_LIB)
+    target_link_libraries(meshsimplifier_shared PRIVATE ${MATH_LIB})
+  endif()
+endif()
+
+if(MESHSIMPLIFIER_TOOLS)
+  add_executable(meshsimplify tools/meshsimplify.c)
+  target_link_libraries(meshsimplify PRIVATE meshsimplifier)
+  add_executable(ms_bench tools/ms_bench.c)
+  target_link_libraries(ms_bench PRIVATE meshsimplifier)
+endif()
+
+if(MESHSIMPLIFIER_TESTS)
+  enable_testing()
+  add_executable(test_meshsimplifier tests/test_meshsimplifier.c)
+  target_link_libraries(test_meshsimplifier PRIVATE meshsimplifier)
+  add_test(NAME meshsimplifier COMMAND test_meshsimplifier 2000)
+endif()
+
+install(TARGETS meshsimplifier ARCHIVE DESTINATION lib)
+if(MESHSIMPLIFIER_SHARED)
+  install(TARGETS meshsimplifier_shared RUNTIME DESTINATION bin LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
+endif()
+install(FILES include/meshsimplifier.h DESTINATION include)
